@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON VELOCITY</title>
+<link rel="stylesheet" href="./src/ui/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/": "./vendor/"
+  }
+}
+</script>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<canvas id="gl" aria-label="NEON VELOCITY, a 3D neon kart racer"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="panel menu-panel">
+    <h1 id="title">NEON<span>VELOCITY</span></h1>
+    <p class="tagline">pixel-art kart racing over a neon harbour</p>
+    <button id="btn-rank" class="menu-btn accent">RANK RACE<span>3 laps · 6 karts · items · first to finish wins</span></button>
+    <button id="btn-drive" class="menu-btn">INFINITE DRIVE<span>endless coast road · fuel management · distance score</span></button>
+    <div class="kart-row" id="kart-row" title="pick your kart livery">
+      <span class="kart-label">KART</span>
+      <span id="kart-name">CYAN COMET</span>
+    </div>
+    <p class="controls-hint">W/↑ gas · S/↓ brake · A/D steer · SPACE drift · SHIFT item · ESC pause · R restart</p>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <button id="btn-resume" class="menu-btn accent">RESUME</button>
+    <button id="btn-restart" class="menu-btn">RESTART</button>
+    <button id="btn-quit" class="menu-btn">QUIT TO MENU</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="results" class="screen hidden">
+  <div class="panel">
+    <h2 id="results-title">RACE OVER</h2>
+    <div id="results-body"></div>
+    <button id="btn-again" class="menu-btn accent">RACE AGAIN</button>
+    <button id="btn-menu" class="menu-btn">MAIN MENU</button>
+  </div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+
+<script type="module" src="./src/boot.js"></script>
+</body>
+</html>
