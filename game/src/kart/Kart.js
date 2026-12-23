@@ -153,7 +153,10 @@ export class Kart {
     if (P.spinTime > 0) m.rotation.y += (PHYSICS.spinTime - P.spinTime) * 14;
     this.mesh.spinWheels(P.speed * dt * 2.4);
     this.mesh.steerWheels(P.drifting ? this.steer * 1.4 : this.steer);
-    this.mesh.setBoostVisual(P.isBoosting, performance.now() / 1000);
+    // flames flare only in the first moments of a boost so they never blanket
+    // the frame; the boost itself reads through speed, FOV and HUD instead
+    const freshBoost = P.boostTime > PHYSICS.boostTime - 0.35;
+    this.mesh.setBoostVisual(P.isBoosting && freshBoost, performance.now() / 1000);
   }
 
   get position() { return this.physics.pos; }

@@ -2,7 +2,7 @@
 // fuel canisters and boost crystals on the infinite road. Spin, bob and
 // flash on collect; boxes respawn on a timer.
 import * as THREE from 'three';
-import { ITEMS } from '../config.js';
+import { ITEMS, PHYSICS } from '../config.js';
 
 const crateGeo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
 const crystalGeo = new THREE.OctahedronGeometry(0.75);
@@ -97,6 +97,14 @@ export class PickupField {
         }
       }
     }
+  }
+
+  // Boost flames only flare for a moment after a boost starts, so the flame
+  // column never blankets the whole frame.
+  static flameVisible(kart) {
+    const P = kart.physics;
+    if (!P.isBoosting) return false;
+    return P.boostTime > PHYSICS.boostTime - 0.9;
   }
 
   collect(item, kart, onPickup) {

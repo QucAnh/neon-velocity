@@ -259,11 +259,18 @@ export class Game {
     const kart = this.mode === 'rank' ? this.race.player : this.drive.kart;
     if (!kart) return;
     const P = kart.physics;
-    if (P.drifting && kart.speed > 10) {
-      this.particles.emit('smoke', P.pos.x, 0.3, P.pos.z, 2, 1.5, 1.5);
+    // drift smoke: small puffs at the rear wheels. The kart is drifting, so
+    // emit less often and let the charge bar carry the feedback instead.
+    if (P.drifting && kart.speed > 10 && this.particles.next === 0) {
+      const bx = P.pos.x - Math.cos(P.heading) * 1.6;
+      const bz = P.pos.z - Math.sin(P.heading) * 1.6;
+      this.particles.emit('smoke', bx, 0.25, bz, 1, 0.8, 1);
     }
-    if (P.isBoosting) {
-      this.particles.emit('flame', P.pos.x - Math.cos(P.heading) * 2, 0.5, P.pos.z - Math.sin(P.heading) * 2, 2, 1, 1.5);
+    // boost flames: only while the boost is fresh, at the exhausts
+    if (P.isBoosting && P.boostTime > PHYSICS.boostTime - 0.35) {
+      const bx = P.pos.x - Math.cos(P.heading) * 2.2;
+      const bz = P.pos.z - Math.sin(P.heading) * 2.2;
+      this.particles.emit('flame', bx, 0.5, bz, 1, 0.6, 1);
     }
   }
 

@@ -34,6 +34,7 @@ export class Particles {
       life: new Float32Array(MAX),
       next: 0,
       gravity,
+      scale: 0, // current point size, shrinks as particles age
     };
   }
 
@@ -44,13 +45,14 @@ export class Particles {
       const idx = f.next;
       f.next = (f.next + 1) % MAX;
       const o = idx * 3;
-      f.positions[o] = x + (Math.random() - 0.5) * 0.5;
+      f.positions[o] = x + (Math.random() - 0.5) * 0.4;
       f.positions[o + 1] = y;
-      f.positions[o + 2] = z + (Math.random() - 0.5) * 0.5;
+      f.positions[o + 2] = z + (Math.random() - 0.5) * 0.4;
       f.vel[o] = (Math.random() - 0.5) * spread;
       f.vel[o + 1] = Math.random() * up;
       f.vel[o + 2] = (Math.random() - 0.5) * spread;
       f.life[idx] = 0.5 + Math.random() * 0.5;
+      f.scale = family === 'smoke' ? 0.5 : 0.35;
     }
   }
 
@@ -58,10 +60,12 @@ export class Particles {
     for (const name in this.families) {
       const f = this.families[name];
       let any = false;
+      let maxLife = 0;
       for (let i = 0; i < MAX; i++) {
         if (f.life[i] <= 0) continue;
         any = true;
         f.life[i] -= dt;
+        maxLife = Math.max(maxLife, f.life[i]);
         const o = i * 3;
         f.positions[o] += f.vel[o] * dt;
         f.positions[o + 1] += f.vel[o + 1] * dt;
@@ -69,7 +73,11 @@ export class Particles {
         f.vel[o + 1] -= f.gravity * dt * 3;
         if (f.life[i] <= 0) f.positions[o + 1] = -100;
       }
-      if (any) f.geo.attributes.position.needsUpdate = true;
+      // shrink the point size as the newest particle ages so puffs stay small
+      if (any) {
+        f.points.material.size = f.scale * Math.min(1, maxLife * 2 + 0.2);
+        f.geo.attributes.position.needsUpdate = true;
+      }
     }
   }
 }
