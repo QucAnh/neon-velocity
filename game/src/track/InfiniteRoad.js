@@ -199,14 +199,18 @@ function buildSegmentMesh(road, z0, type, amp) {
     positions.push(x - halfW, 0, z, x + halfW, 0, z);
     if (i < STEPS) {
       const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      // counter-clockwise from above: the top is a front face, lit by the +Y
+      // normals below
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ color: 0x3a4468, side: THREE.DoubleSide });
+  const normals = new Float32Array(positions.length);
+  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  const mat = new THREE.MeshLambertMaterial({ color: 0x5a6688 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = `road-seg:${type}`;
 
@@ -231,6 +235,26 @@ function buildSegmentMesh(road, z0, type, amp) {
       color: side < 0 ? 0x22e6ff : 0xff2fd6,
     }));
     mesh.add(line);
+  }
+
+  // dashed centre line: short bright strips along the centreline
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xdfe8ff });
+  const DASHES = 4;
+  const dashLen = SEG_LEN / (DASHES * 2);
+  for (let i = 0; i < DASHES; i++) {
+    const t0 = (i * 2) / (DASHES * 2);
+    const t1 = t0 + dashLen / SEG_LEN;
+    const p = [];
+    for (const [t, side] of [[t0, -0.28], [t0, 0.28], [t1, -0.28], [t1, 0.28]]) {
+      p.push(xAt(t) + side, 0.03, z0 + t * SEG_LEN);
+    }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    dg.setIndex([0, 2, 1, 1, 2, 3]);
+    const nm = new Float32Array(12);
+    for (let k = 1; k < 12; k += 3) nm[k] = 1;
+    dg.setAttribute('normal', new THREE.BufferAttribute(nm, 3));
+    mesh.add(new THREE.Mesh(dg, dashMat));
   }
 
   return { mesh, z0, z1: z0 + SEG_LEN, xAt, pickups: [] };

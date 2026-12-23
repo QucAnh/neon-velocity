@@ -81,8 +81,8 @@ export class KartPhysics {
 
     // lateral: grip damping, weaker while drifting
     const damp = this.drifting ? P.driftGrip : P.grip * gripFactor;
-    // cornering pushes lateral velocity outward
-    this.lateral += -yaw * this.speed * dt * (this.drifting ? 1.5 : 0.55);
+    // cornering pushes lateral velocity outward: yaw leads, the slide follows
+    this.lateral += -yaw * this.speed * dt * (this.drifting ? 1.5 : 1.1);
     this.lateral *= Math.pow(Math.max(0.001, 1 - damp * 0.14), dt * 60);
     if (this.offTrack) this.lateral *= Math.pow(0.5, dt);
 

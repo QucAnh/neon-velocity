@@ -10,8 +10,9 @@ export const PHYSICS = {
   reverseMax: 9,              // top reverse speed
   drag: 0.9,                  // linear drag coefficient
   steerRate: 2.1,             // yaw rate at reference speed (rad/s)
-  grip: 9.0,                  // lateral velocity damping (1/s)
-  driftGrip: 2.2,             // lateral damping while drifting
+  grip: 4.2,                  // lateral velocity damping (1/s) — low on purpose:
+                              // the kart slides a little through every corner
+  driftGrip: 1.6,             // lateral damping while drifting
   driftYawBonus: 1.55,        // yaw multiplier while drifting
   driftMinSpeed: 8,           // speed below which drifting does nothing
   driftChargeTime: 1.6,       // s of drifting for one mini-turbo charge
@@ -74,12 +75,12 @@ export const DRIVE = {
 };
 
 export const KARTS = [
-  { id: 'player',   name: 'CYAN COMET',   body: 0x22e6ff, trim: 0x0a5c66, driver: 0xffe0b0, speed: 1.00, grip: 1.00, player: true },
-  { id: 'speedster',name: 'RED VELOCITY', body: 0xff3b3b, trim: 0x661111, driver: 0xf4c28a, speed: 1.04, grip: 0.92 },
-  { id: 'drifter',  name: 'VIOLET VIPER', body: 0xb44cff, trim: 0x3d1466, driver: 0xd9a066, speed: 0.98, grip: 1.10 },
-  { id: 'heavy',    name: 'AMMO BRUTE',   body: 0xffc93c, trim: 0x665011, driver: 0x8a5a33, speed: 0.95, grip: 1.02 },
-  { id: 'aggressor',name: 'JADE JACKAL',  body: 0x39ff6a, trim: 0x116630, driver: 0xffd9b0, speed: 1.01, grip: 0.97 },
-  { id: 'technical',name: 'EMBER EDGE',   body: 0xff8c1a, trim: 0x663308, driver: 0x6b4226, speed: 0.99, grip: 1.04 },
+  { id: 'player',   name: 'CYAN COMET',   number: 7,  body: 0x22e6ff, trim: 0x0a5c66, driver: 0xffe0b0, speed: 1.00, grip: 1.00, player: true },
+  { id: 'speedster',name: 'RED VELOCITY', number: 1,  body: 0xff3b3b, trim: 0x661111, driver: 0xf4c28a, speed: 1.04, grip: 0.92 },
+  { id: 'drifter',  name: 'VIOLET VIPER', number: 4,  body: 0xb44cff, trim: 0x3d1466, driver: 0xd9a066, speed: 0.98, grip: 1.10 },
+  { id: 'heavy',    name: 'AMMO BRUTE',   number: 2,  body: 0xffc93c, trim: 0x665011, driver: 0x8a5a33, speed: 0.95, grip: 1.02 },
+  { id: 'aggressor',name: 'JADE JACKAL',  number: 9,  body: 0x39ff6a, trim: 0x116630, driver: 0xffd9b0, speed: 1.01, grip: 0.97 },
+  { id: 'technical',name: 'EMBER EDGE',   number: 3,  body: 0xff8c1a, trim: 0x663308, driver: 0x6b4226, speed: 0.99, grip: 1.04 },
 ];
 
 export const PALETTE = {
@@ -90,7 +91,7 @@ export const PALETTE = {
   magenta: 0xff2fd6,
   orange: 0xff8c1a,
   amber: 0xffb347,
-  road: 0x1a2138,
-  shoulder: 0x10152a,
-  barrier: 0x2a3560,
+  road: 0x4d5878,
+  shoulder: 0x323c5e,
+  barrier: 0x4a5a8c,
 };

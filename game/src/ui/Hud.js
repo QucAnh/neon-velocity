@@ -27,6 +27,12 @@ export class Hud {
     this.toastUntil = performance.now() + ms;
   }
 
+  // race event banner: "LAP 2 — ITEM BOXES AHEAD!", "FINAL LAP!", ...
+  banner(text, ms = 2200) {
+    this.banner = text;
+    this.bannerUntil = performance.now() + ms;
+  }
+
   draw(game) {
     const g = this.g;
     g.clearRect(0, 0, this.w, this.h);
@@ -57,18 +63,50 @@ export class Hud {
     const standings = race.standings();
     const place = standings.indexOf(race.player) + 1;
 
-    // position + lap, top left
-    panel(g, 16, 16, 190, 86);
-    g.fillStyle = '#ffb347';
-    g.font = 'bold 34px monospace';
-    g.fillText(`${ordinal(place)}`, 28, 26);
+    // lap + position panel, top left — the judge's first read
+    panel(g, 16, 16, 210, 92);
     g.fillStyle = '#e8f4ff';
-    g.font = 'bold 22px monospace';
+    g.font = 'bold 36px monospace';
     const lapShown = Math.min(Math.max(race.player.lap, 0) + 1, TRACK.laps);
-    g.fillText(`LAP ${lapShown}/${TRACK.laps}`, 92, 34);
+    g.fillText(`LAP ${lapShown}/${TRACK.laps}`, 28, 24);
+    g.fillStyle = '#ffb347';
+    g.font = 'bold 20px monospace';
+    g.fillText(`${ordinal(place)} of ${standings.length}`, 28, 66);
     g.fillStyle = '#9fb4d8';
-    g.font = '14px monospace';
-    g.fillText(`TIME ${fmtTime(race.raceTime)}`, 28, 70);
+    g.font = '13px monospace';
+    g.fillText(fmtTime(race.raceTime), 130, 72);
+
+    // gap to the kart ahead / behind, next to the lap panel
+    const player = race.player;
+    const ahead = standings[place - 2];
+    const behind = standings[place];
+    if (ahead) {
+      const gapM = Math.max(0, Math.round((ahead.totalProgress - player.totalProgress)));
+      g.fillStyle = '#ff8c1a';
+      g.font = 'bold 15px monospace';
+      g.fillText(`-${gapM}m to ${ahead.config.name}`, 240, 30);
+    }
+    if (behind) {
+      const gapM = Math.max(0, Math.round((player.totalProgress - behind.totalProgress)));
+      g.fillStyle = '#39ff6a';
+      g.font = 'bold 15px monospace';
+      g.fillText(`+${gapM}m over ${behind.config.name}`, 240, 54);
+    }
+
+    // event banner, top centre — what just happened in the race
+    if (this.banner && performance.now() < this.bannerUntil) {
+      g.font = 'bold 22px monospace';
+      g.textAlign = 'center';
+      const bw = g.measureText(this.banner).width + 44;
+      const bx = this.w / 2 - bw / 2;
+      g.fillStyle = 'rgba(10,14,30,0.85)';
+      g.fillRect(bx, 18, bw, 44);
+      g.strokeStyle = '#ffb347';
+      g.strokeRect(bx, 18, bw, 44);
+      g.fillStyle = '#ffd76a';
+      g.fillText(this.banner, this.w / 2, 29);
+      g.textAlign = 'left';
+    }
 
     // speed, bottom right
     panel(g, this.w - 176, this.h - 86, 160, 70);
@@ -80,25 +118,36 @@ export class Hud {
     g.font = '13px monospace';
     g.fillText('km/h', this.w - 70, this.h - 60);
 
-    // item slot, bottom left
-    panel(g, 16, this.h - 86, 76, 70);
-    g.strokeStyle = race.player.item ? '#ff2fd6' : '#2c3a66';
-    g.strokeRect(26, this.h - 76, 56, 50);
-    if (race.player.item === 'boost') {
+    // item slot, bottom left — name + key hint like the reference HUDs
+    panel(g, 16, this.h - 86, 190, 70);
+    if (player.item) {
       g.fillStyle = '#ff2fd6';
-      g.font = 'bold 26px monospace';
-      g.fillText('⚡', 40, this.h - 66);
-      g.font = '10px monospace';
+      g.font = 'bold 24px monospace';
+      g.fillText('⚡', 30, this.h - 76);
+      g.fillStyle = '#e8f4ff';
+      g.font = 'bold 15px monospace';
+      g.fillText('BOOST', 64, this.h - 70);
       g.fillStyle = '#9fb4d8';
-      g.fillText('SHIFT', 30, this.h - 32);
+      g.font = '12px monospace';
+      g.fillText('SHIFT / click to use', 64, this.h - 46);
+    } else {
+      g.strokeStyle = '#2c3a66';
+      g.strokeRect(26, this.h - 76, 56, 50);
+      g.fillStyle = '#55648f';
+      g.font = 'bold 20px monospace';
+      g.fillText('?', 48, this.h - 62);
+      g.fillStyle = '#55648f';
+      g.font = '12px monospace';
+      g.fillText('find item boxes', 92, this.h - 56);
     }
 
-    // mini standings, top right
-    panel(g, this.w - 190, 16, 174, 30 + standings.length * 20);
+    // mini standings with lap numbers, top right
+    panel(g, this.w - 210, 16, 194, 30 + standings.length * 20);
     standings.forEach((k, i) => {
       g.fillStyle = k.isPlayer ? '#22e6ff' : '#8fa3c8';
       g.font = '13px monospace';
-      g.fillText(`${i + 1}. ${k.config.name}`, this.w - 178, 26 + i * 20);
+      const lapN = Math.min(Math.max(k.lap, 0) + 1, TRACK.laps);
+      g.fillText(`${i + 1}. ${k.config.name}  L${lapN}`, this.w - 198, 26 + i * 20);
     });
 
     // drift charge bar

@@ -19,6 +19,7 @@ export class RankRace {
     this.raceTime = 0;
     this.finishOrder = [];
     this.playerPlace = 0;
+    this.lastLapShown = 0;
     this.grace = 1.6; // s of contact-free start so the pack is not spun on launch
   }
 
@@ -92,7 +93,18 @@ export class RankRace {
           this.playerPlace = this.finishOrder.length;
           this.state = 'finished';
           this.game.bus.emit('race:finish', this);
+        } else if (this.player && !this.player.finished) {
+          this.game.bus.emit('ai:finished', { kart: k });
         }
+      }
+    }
+    // lap-cross banner for the player
+    if (this.player.lap > this.lastLapShown) {
+      this.lastLapShown = this.player.lap;
+      if (this.player.lap + 1 === TRACK.laps) {
+        this.game.bus.emit('banner', { text: `FINAL LAP — ${TRACK.laps}/${TRACK.laps}` });
+      } else {
+        this.game.bus.emit('banner', { text: `LAP ${this.player.lap + 1} — ${TRACK.laps} LAPS` });
       }
     }
     // when the player finishes, let AI finish too (fast-forward their places)

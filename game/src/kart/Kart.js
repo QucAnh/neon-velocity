@@ -6,6 +6,10 @@ import { KartPhysics } from './KartPhysics.js';
 import { buildKart } from './KartFactory.js';
 import { PHYSICS, TRACK, ITEMS, FUEL } from '../config.js';
 
+// scratch vectors for the barrier collision math (no per-frame allocation)
+const TMP_N = new THREE.Vector3();
+const TMP_P = new THREE.Vector3();
+
 export class Kart {
   constructor(config, track, scene) {
     this.config = config;
@@ -119,16 +123,42 @@ export class Kart {
     if (!this.track) return; // Infinite Drive manages its own road logic
     this.updateProgress(dt);
 
-    // off-track detection and recovery
-    const off = Math.abs(this.track.lateralOffset(this.progressS, P.pos));
-    P.offTrack = off > TRACK.width / 2 + TRACK.shoulder;
+    // off-track detection and recovery; barriers block the karts hard
+    const s = this.progressS;
+    const off = this.track.lateralOffset(s, P.pos);
+    const edge = TRACK.width / 2 + TRACK.shoulder;
+    P.offTrack = Math.abs(off) > edge;
     if (P.offTrack) {
-      P.speed *= Math.pow(1 - PHYSICS.offTrackDrag * 0.3, dt);
+      // barrier collision: clamp back inside, kill outward motion, bounce
+      const n = this.track.normalAt(s, TMP_N);
+      const p = this.track.pointAt(s, TMP_P);
+      const side = Math.sign(off);
+      const limit = edge - 0.4; // sit just inside the barrier
+      const over = Math.abs(off) - limit;
+      P.pos.x -= n.x * side * over;
+      P.pos.z -= n.z * side * over;
+      // outward component of velocity: reflect a slice of it back inward
+      const vx = Math.cos(P.heading) * P.speed - Math.sin(P.heading) * P.lateral;
+      const vz = Math.sin(P.heading) * P.speed + Math.cos(P.heading) * P.lateral;
+      const outward = vx * n.x * side + vz * n.z * side;
+      if (outward > 0) {
+        const bounce = outward * (1 + PHYSICS.wallBounce); // restitution: push back in
+        // decompose world velocity, reflect outward part, recompose
+        const nvx = vx - n.x * side * bounce;
+        const nvz = vz - n.z * side * bounce;
+        const c = Math.cos(P.heading), sn = Math.sin(P.heading);
+        P.speed = c * nvx + sn * nvz;
+        P.lateral = -sn * nvx + c * nvz;
+        P.lateral *= 0.4;
+      }
+      this.hitWall = 0.25; // cooldown for FX
+      P.speed *= 0.86; // scraping the barrier costs speed
       this.respawnTimer += dt;
       if (this.respawnTimer > PHYSICS.respawnDelay) this.respawn();
     } else {
       this.respawnTimer = 0;
     }
+    if (this.hitWall > 0) this.hitWall -= dt;
   }
 
   respawn() {

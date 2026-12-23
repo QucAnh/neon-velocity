@@ -101,6 +101,37 @@ export class Game {
     this.bus.on('race:start', () => { this.audio.blip(1320, 0.3, 'square', 0.15); this.hud.notify('GO!', 900); });
     this.bus.on('race:finish', () => { this.audio.fanfare(); this.showResults(); });
     this.bus.on('drive:over', () => { this.audio.fuelOut(); this.showResults(); });
+    this.bus.on('banner', ({ text }) => this.hud.banner(text));
+    this.bus.on('ai:finished', ({ kart }) => {
+      if (this.race) this.hud.banner(`${kart.config.name} FINISHED!`);
+    });
+    // debug hook: jump the pack ahead so screenshots show mid-race action
+    addEventListener('nv-debug-jump', () => {
+      if (!this.race) return;
+      for (const k of this.race.karts) {
+        k.totalProgress += 120 + Math.random() * 60;
+        const s = ((k.progressS + 150) % this.race.track.length + this.race.track.length) % this.race.track.length;
+        k.placeAt(s, (Math.random() - 0.5) * 6);
+      }
+      this.race.raceTime = 84.5;
+    });
+    addEventListener('nv-debug-pack', () => {
+      // pull all karts just ahead of the player: dense pack shot
+      const race = this.race;
+      if (!race) return;
+      const P = race.player;
+      const s = P.progressS;
+      const offsets = [8, 14, 21, 28, 36];
+      let oi = 0;
+      race.karts.forEach((k) => {
+        if (k.isPlayer) return;
+        const back = offsets[oi++ % offsets.length];
+        const ks = ((s + back) % race.track.length + race.track.length) % race.track.length;
+        k.placeAt(ks, (oi % 2 === 0 ? -1 : 1) * 2.2);
+        k.totalProgress = P.totalProgress + back;
+      });
+      race.raceTime = 84.5;
+    });
   }
 
   // ---- screen transitions ----

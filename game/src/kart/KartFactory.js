@@ -5,6 +5,48 @@ import * as THREE from 'three';
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
+// Pixel-art racing number plate: chunky digits on the kart's livery colour.
+function makeNumberTexture(n, color) {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a0e1e';
+  g.fillRect(0, 0, 32, 32);
+  g.strokeStyle = color;
+  g.lineWidth = 3;
+  g.strokeRect(2, 2, 28, 28);
+  g.fillStyle = '#e8f4ff';
+  g.font = 'bold 22px monospace';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(n), 16, 17);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Floating name tag above a kart: dark plate, coloured border, the name.
+function makeNameTexture(name, color) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,14,30,0.88)';
+  g.fillRect(0, 0, 256, 64);
+  g.strokeStyle = color;
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, 252, 60);
+  g.fillStyle = '#e8f4ff';
+  g.font = 'bold 26px monospace';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(name, 128, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Shared geometries — every kart reuses these; only materials differ.
 const GEO = {
   chassis: box(2.2, 0.5, 3.4),
@@ -24,7 +66,6 @@ const GEO = {
 export function buildKart(config) {
   const root = new THREE.Group();
   root.name = `kart:${config.id}`;
-
   const bodyMat = new THREE.MeshLambertMaterial({ color: config.body });
   const trimMat = new THREE.MeshLambertMaterial({ color: config.trim });
   const darkMat = new THREE.MeshLambertMaterial({ color: 0x141824 });
@@ -112,6 +153,30 @@ export function buildKart(config) {
     flame.visible = false;
     root.add(flame);
     flames.push(flame);
+  }
+
+  // racing number on the nose + rear wing, and a name tag above the driver
+  // so every kart reads as a distinct machine in the chase view
+  const number = config.number ?? 1;
+  const numberTex = makeNumberTexture(number, `#${config.body.toString(16).padStart(6, '0')}`);
+  const numberMat = new THREE.MeshBasicMaterial({ map: numberTex, transparent: true });
+  const noseNum = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), numberMat);
+  noseNum.position.set(0, 0.62, 2.41);
+  root.add(noseNum);
+  const rearNum = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), numberMat);
+  rearNum.position.set(0, 0.95, -1.63);
+  rearNum.rotation.y = Math.PI;
+  root.add(rearNum);
+
+  if (config.name) {
+    const tagTex = makeNameTexture(config.name, `#${config.body.toString(16).padStart(6, '0')}`);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tagTex, transparent: true, depthTest: false,
+    }));
+    tag.scale.set(4.4, 1.1, 1);
+    tag.position.set(0, 2.6, 0);
+    tag.name = 'nametag';
+    root.add(tag);
   }
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = false; } });
